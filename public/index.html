@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>여행팟 — 친구 전용 공유 캘린더</title>
+  <meta name="description" content="초대받은 친구들만 가입해 약속·정산·사진을 함께 나누는 공유 캘린더입니다.">
+  <meta name="theme-color" content="#f7f4ee">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23232323' stroke-width='2.1'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Ccircle cx='12' cy='12' r='2.8' fill='%23d9772e' stroke='none'/%3E%3C/svg%3E">
+  <link rel="preload" href="/fonts/SUIT-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+  <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
+
+  <!-- Host Guest-View Preview Banner -->
+  <div id="preview-banner" class="preview-banner" hidden>
+    <div class="preview-banner__inner">
+      <span id="preview-banner-text">게스트 화면 미리보기 중</span>
+      <button type="button" class="btn btn--light btn--sm" id="btn-exit-preview">방장으로 돌아가기</button>
+    </div>
+  </div>
+
+  <!-- ========================================================= AUTH GATE -->
+  <div id="auth-gate" class="gate-shell" hidden>
+    <div class="hero-atmo">
+      <div class="hero-atmo__grain" aria-hidden="true"></div>
+
+      <!-- Floating frosted-glass navbar -->
+      <header class="floating-nav-wrap">
+        <div class="floating-nav">
+          <div class="brand brand--on-dark">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2.1"/>
+                <circle cx="12" cy="12" r="2.8" fill="#ff7a2e"/>
+              </svg>
+            </span>
+            <span class="brand-name" id="gate-group-name">여행팟</span>
+          </div>
+          <span class="nav-cta-pill mono" id="gate-capacity-pill">0 / 10명</span>
+        </div>
+      </header>
+
+      <!-- Minimal Hero Title -->
+      <div class="hero-copy">
+        <h1 id="gate-heading" class="gate-title">여행팟 일정</h1>
+      </div>
+    </div>
+
+    <!-- Overlapping Frosted Showcase Frame -->
+    <main id="gate-main" class="gate-content-wrap">
+      <div class="showcase-outer">
+        <div class="showcase-grid">
+          <!-- Left: Group travel photograph in architectural frame with corner + markers -->
+          <div class="gate-photo-stage">
+            <span class="fx-mark fx-mark--tl" aria-hidden="true">+</span>
+            <span class="fx-mark fx-mark--tr" aria-hidden="true">+</span>
+            <span class="fx-mark fx-mark--bl" aria-hidden="true">+</span>
+            <span class="fx-mark fx-mark--br" aria-hidden="true">+</span>
+            <div class="gate-photo-frame">
+              <img
+                src="/images/group-hero.jpg"
+                onerror="this.onerror=null;this.src='/images/hero-placeholder.svg';"
+                alt="여행팟 단체 사진"
+                class="gate-photo"
+                width="1200"
+                height="900"
+              >
+            </div>
+          </div>
+
+          <!-- Right: Crisp White Auth Card -->
+          <section class="gate-panel" aria-label="로그인 및 친구 가입">
+            <!-- Initial Host Setup (shown ONLY when 0 members exist) -->
+            <form id="panel-setup" class="auth-form" hidden novalidate>
+              <h2 class="setup-title">방장 계정 만들기</h2>
+              <div class="field-row">
+                <div class="field">
+                  <label for="setup-display-name">이름</label>
+                  <input id="setup-display-name" name="display_name" type="text" autocomplete="name" maxlength="20" required>
+                  <p class="field__error" id="err-setup-display_name" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="setup-username">아이디</label>
+                  <input id="setup-username" name="username" type="text" autocomplete="username" maxlength="24" required>
+                  <p class="field__error" id="err-setup-username" hidden></p>
+                </div>
+              </div>
+              <div class="field">
+                <label for="setup-password">비밀번호</label>
+                <input id="setup-password" name="password" type="password" autocomplete="new-password" required>
+                <p class="field__error" id="err-setup-password" hidden></p>
+              </div>
+              <div class="field">
+                <label for="setup-invite-code">초대 코드 (선택)</label>
+                <input id="setup-invite-code" name="invite_code" type="text" class="mono" placeholder="예: TRIP-2026" maxlength="24">
+                <p class="field__error" id="err-setup-invite_code" hidden></p>
+              </div>
+              <button type="submit" class="btn btn--primary btn--full">시작하기</button>
+              <p class="form__status" id="setup-status" role="status" aria-live="polite"></p>
+            </form>
+
+            <div id="auth-tabs-wrap">
+            <div class="segmented" role="tablist" aria-label="인증 방식 선택">
+              <button type="button" class="segmented__btn" role="tab" id="tab-login" aria-selected="true" aria-controls="panel-login">로그인</button>
+              <button type="button" class="segmented__btn" role="tab" id="tab-register" aria-selected="false" aria-controls="panel-register">초대 가입</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="panel-login" class="auth-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
+              <div class="field">
+                <label for="login-username">아이디</label>
+                <input id="login-username" name="username" type="text" autocomplete="username" required>
+                <p class="field__error" id="err-login-username" hidden></p>
+              </div>
+              <div class="field">
+                <label for="login-password">비밀번호</label>
+                <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+                <p class="field__error" id="err-login-password" hidden></p>
+              </div>
+              <button type="submit" class="btn btn--primary btn--full">로그인</button>
+              <p class="form__status" id="login-status" role="status" aria-live="polite"></p>
+            </form>
+
+            <!-- Register Form (Invite-Only) -->
+            <form id="panel-register" class="auth-form" role="tabpanel" aria-labelledby="tab-register" hidden novalidate>
+              <div id="invite-prefill-banner" class="notice-banner" hidden>
+                초대 코드가 입력되었습니다.
+              </div>
+              <div class="field">
+                <label for="reg-invite-code">초대 코드</label>
+                <input id="reg-invite-code" name="invite_code" type="text" autocomplete="off" required class="mono">
+                <p class="field__error" id="err-reg-invite_code" hidden></p>
+              </div>
+
+              <div class="field" id="reg-secret-wrap" hidden>
+                <label for="reg-secret-answer" id="reg-secret-label">비밀 질문</label>
+                <input id="reg-secret-answer" name="secret_answer" type="text" autocomplete="off">
+                <p class="field__error" id="err-reg-secret_answer" hidden></p>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="reg-display-name">이름</label>
+                  <input id="reg-display-name" name="display_name" type="text" autocomplete="name" maxlength="20" required>
+                  <p class="field__error" id="err-reg-display_name" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="reg-username">아이디</label>
+                  <input id="reg-username" name="username" type="text" autocomplete="username" maxlength="24" required>
+                  <p class="field__error" id="err-reg-username" hidden></p>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="reg-password">비밀번호</label>
+                <input id="reg-password" name="password" type="password" autocomplete="new-password" required>
+                <p class="field__error" id="err-reg-password" hidden></p>
+              </div>
+
+              <button type="submit" class="btn btn--primary btn--full">가입하기</button>
+              <p class="form__status" id="register-status" role="status" aria-live="polite"></p>
+            </form>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================= MAIN APP SHELL (Warm Cream + Floating Frosted Nav) -->
+  <div id="app-shell" class="app-shell" hidden>
+    <div class="app-top-glow" aria-hidden="true"></div>
+
+    <header class="top-nav-outer">
+      <div class="app-wrap">
+        <div class="top-nav">
+          <div class="top-nav__left">
+            <a href="#calendar" class="brand" id="nav-brand-link">
+              <span class="brand-mark" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2.1"/>
+                  <circle cx="12" cy="12" r="2.8" fill="#ff5b14"/>
+                </svg>
+              </span>
+              <span class="brand-name" id="nav-group-name">여행팟</span>
+            </a>
+            <span class="capacity-chip mono" id="nav-capacity-chip">3 / 10</span>
+          </div>
+
+          <nav class="top-nav__tabs" aria-label="주요 메뉴">
+            <button type="button" class="nav-tab" data-view="calendar" aria-current="page">캘린더</button>
+            <button type="button" class="nav-tab" data-view="upcoming">약속</button>
+            <button type="button" class="nav-tab" data-view="settle">정산</button>
+            <button type="button" class="nav-tab" data-view="photos">사진</button>
+            <button type="button" class="nav-tab" data-view="members">
+              <span id="nav-members-label">멤버</span>
+              <span class="pending-badge mono" id="nav-pending-badge" hidden>0</span>
+            </button>
+          </nav>
+
+          <div class="top-nav__right">
+            <div class="user-chip" id="nav-user-chip">
+              <span class="user-dot" id="nav-user-dot"></span>
+              <span class="user-chip__name" id="nav-user-name">사용자</span>
+              <span class="role-tag" id="nav-user-role" hidden>방장</span>
+            </div>
+            <button type="button" class="btn btn--primary btn--nav" id="btn-new-event">새 약속</button>
+            <button type="button" class="btn btn--secondary btn--nav" id="btn-logout">로그아웃</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="app-wrap app-main">
+      <!-- ================= VIEW 1: CALENDAR ================= -->
+      <section id="view-calendar" class="workspace" aria-label="공유 월간 캘린더">
+        <div class="cal-toolbar">
+          <div class="cal-toolbar__nav">
+            <button type="button" class="icon-btn" id="btn-prev-month" aria-label="이전 달">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
+            </button>
+            <h1 class="cal-month-title mono" id="cal-month-title">2026년 12월</h1>
+            <button type="button" class="icon-btn" id="btn-next-month" aria-label="다음 달">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+            </button>
+            <button type="button" class="btn btn--secondary btn--sm" id="btn-today">오늘</button>
+          </div>
+
+          <div class="cal-toolbar__controls">
+            <div class="filter-group" role="group" aria-label="약속 필터">
+              <button type="button" class="filter-pill is-active" data-filter="all">전체</button>
+              <button type="button" class="filter-pill" data-filter="mine">내 참석</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cal-layout">
+          <!-- Calendar Grid -->
+          <div class="cal-board">
+            <div class="cal-weekdays" aria-hidden="true">
+              <div class="cal-weekday is-sun">일</div>
+              <div class="cal-weekday">월</div>
+              <div class="cal-weekday">화</div>
+              <div class="cal-weekday">수</div>
+              <div class="cal-weekday">목</div>
+              <div class="cal-weekday">금</div>
+              <div class="cal-weekday is-sat">토</div>
+            </div>
+            <div id="cal-grid" class="cal-grid" role="grid" aria-label="월간 달력"></div>
+          </div>
+
+          <!-- Contextual Right Inspector -->
+          <aside class="inspector" aria-label="선택한 날짜 및 약속 상세">
+            <div id="inspector-day-view">
+              <div class="inspector__head">
+                <div>
+                  <p class="eyebrow mono" id="inspector-date-iso">2026-12-15</p>
+                  <h2 class="inspector__title" id="inspector-date-label">12월 15일 화요일</h2>
+                </div>
+                <button type="button" class="btn btn--primary btn--sm" id="btn-add-on-day">약속 추가</button>
+              </div>
+
+              <!-- Events on Selected Day -->
+              <div class="inspector__block">
+                <div class="block-head">
+                  <h3 class="block-title">약속</h3>
+                  <span class="muted mono t-label" id="inspector-event-count">0건</span>
+                </div>
+                <div id="inspector-events" class="day-events"></div>
+              </div>
+            </div>
+
+            <!-- Event Detail View -->
+            <div id="inspector-event-detail" class="detail-view" hidden>
+              <div class="detail-topbar">
+                <button type="button" class="link-back" id="btn-back-to-day">← 목록</button>
+                <div class="detail-topbar__actions">
+                  <button type="button" class="btn btn--secondary btn--sm" id="btn-copy-event-summary">공유</button>
+                  <div class="detail-owner-actions" id="detail-owner-actions" hidden>
+                    <button type="button" class="btn btn--secondary btn--sm" id="btn-edit-event">수정</button>
+                    <button type="button" class="btn btn--danger btn--sm" id="btn-delete-event">삭제</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="detail-head">
+                <div class="detail-title-row">
+                  <h2 class="detail-title" id="detail-title">약속 제목</h2>
+                  <span class="badge badge--confirmed" id="detail-complete-badge" hidden>약속 완료</span>
+                </div>
+                <dl class="detail-meta">
+                  <div><dt>일시</dt><dd id="detail-datetime" class="mono"></dd></div>
+                  <div><dt>장소</dt><dd id="detail-location"></dd></div>
+                  <div><dt>제안</dt><dd id="detail-creator"></dd></div>
+                </dl>
+                <p class="detail-notes" id="detail-notes" hidden></p>
+              </div>
+
+              <!-- Unified Attendance Block (My RSVP + Friends Roster) -->
+              <div class="inspector__block">
+                <div class="block-head">
+                  <h3 class="block-title">참석</h3>
+                  <span class="muted mono t-label" id="detail-rsvp-summary"></span>
+                </div>
+                <div class="rsvp-bar" role="group" aria-label="참석 여부 투표">
+                  <button type="button" class="rsvp-btn" data-rsvp="going">참석</button>
+                  <button type="button" class="rsvp-btn" data-rsvp="maybe">미정</button>
+                  <button type="button" class="rsvp-btn" data-rsvp="declined">불참</button>
+                </div>
+                <div id="detail-rsvp-list" class="rsvp-roster"></div>
+              </div>
+
+              <!-- Quick Links: Settlement & Photos -->
+              <div class="inspector__block">
+                <div class="detail-quick-links">
+                  <button type="button" class="btn btn--secondary btn--sm" id="btn-detail-open-settle">정산 →</button>
+                  <button type="button" class="btn btn--secondary btn--sm" id="btn-detail-open-folder">사진 →</button>
+                </div>
+              </div>
+
+              <!-- Comments -->
+              <div class="inspector__block">
+                <h3 class="block-title">한줄 메모</h3>
+                <ul id="detail-comments" class="comment-list"></ul>
+                <form id="comment-form" class="comment-form" novalidate>
+                  <label for="comment-input" class="sr-only">한줄 메모 입력</label>
+                  <input id="comment-input" type="text" placeholder="메모를 남겨보세요" maxlength="300" required>
+                  <button type="submit" class="btn btn--primary btn--sm">등록</button>
+                </form>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 2: UPCOMING LIST ================= -->
+      <section id="view-upcoming" class="section-view" hidden aria-label="약속 목록">
+        <div class="view-head">
+          <h1 class="view-title">약속</h1>
+          <div class="view-head__actions">
+            <button type="button" class="btn btn--primary btn--sm" id="btn-new-event-2">생성</button>
+          </div>
+        </div>
+
+        <div id="upcoming-list" class="upcoming-list"></div>
+      </section>
+
+      <!-- ================= VIEW 2.5: SETTLEMENT (LINKED TO EVENTS) ================= -->
+      <section id="view-settle" class="section-view" hidden aria-label="약속 정산">
+        <div class="view-head">
+          <div class="photo-head-title">
+            <h1 class="view-title">정산</h1>
+            <span class="muted mono t-small" id="settle-total-label">0원</span>
+          </div>
+          <div class="view-head__actions">
+            <button type="button" class="btn btn--secondary btn--sm" id="btn-toggle-settle-complete" hidden>정산 완료</button>
+            <button type="button" class="btn btn--secondary btn--sm" id="btn-copy-settle" hidden>정산 복사</button>
+            <button type="button" class="btn btn--primary btn--sm" id="btn-open-expense">항목 추가</button>
+          </div>
+        </div>
+
+        <div id="settle-empty-events" class="empty-state" hidden>
+          약속을 먼저 만들면 정산과 자동으로 연동돼요.
+        </div>
+
+        <div id="settle-workspace" class="settle-workspace" hidden>
+          <!-- Linked Event Picker -->
+          <div class="panel-card settle-event-bar">
+            <div class="settle-event-bar__top">
+              <label for="settle-event-select" class="sr-only">정산할 약속 선택</label>
+              <select id="settle-event-select" class="settle-event-select"></select>
+              <button type="button" class="chip-btn" id="btn-settle-go-event">약속 보기</button>
+            </div>
+          </div>
+
+          <div id="settle-complete-banner" class="settle-complete-banner" hidden>
+            <strong>약속 완료</strong>
+            <span id="settle-complete-desc">모든 참여자의 정산 송금이 완료되었습니다.</span>
+          </div>
+
+          <div class="settle-grid">
+            <!-- Left: Transfers & Per-Person Shares -->
+            <div class="panel-card">
+              <div class="block-head">
+                <h2 class="panel-card__title">최종 송금 정산</h2>
+                <span class="muted mono t-label" id="settle-transfer-count">0건</span>
+              </div>
+              <div id="settle-transfers-list" class="settle-transfers"></div>
+
+              <div class="settle-subblock">
+                <h3 class="block-title">개인별 총 부담액</h3>
+                <div id="settle-shares-list" class="settle-shares"></div>
+              </div>
+            </div>
+
+            <!-- Right: Itemized Expenses -->
+            <div class="panel-card">
+              <div class="block-head">
+                <h2 class="panel-card__title">지출 항목</h2>
+                <span class="muted mono t-label" id="settle-expense-count">0건</span>
+              </div>
+              <div id="settle-expenses-list" class="settle-expenses"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 3: PHOTOS ================= -->
+      <section id="view-photos" class="section-view" hidden aria-label="공유 사진첩">
+        <div class="view-head">
+          <div class="photo-head-title">
+            <h1 class="view-title" id="photos-view-title">사진</h1>
+            <span class="muted mono t-small" id="photos-count-label">0장</span>
+          </div>
+          <button type="button" class="btn btn--primary btn--sm" id="btn-open-photo-upload">사진 올리기</button>
+        </div>
+
+        <!-- Mode Bar: Folder View vs All Photos (hidden when drilled into a folder) -->
+        <div id="photos-mode-bar" class="photos-mode-bar">
+          <div class="filter-group" role="tablist" aria-label="사진 보기 방식">
+            <button type="button" class="filter-pill is-active" id="btn-photos-folders" data-photo-mode="folders">약속 폴더</button>
+            <button type="button" class="filter-pill" id="btn-photos-all" data-photo-mode="all">전체 사진</button>
+          </div>
+        </div>
+
+        <!-- Active Folder Header Bar (shown when inside a specific event folder or unassigned) -->
+        <div id="photos-folder-bar" class="folder-bar" hidden>
+          <button type="button" class="link-back" id="btn-back-to-folders">← 폴더</button>
+          <div class="folder-bar__info">
+            <strong id="active-folder-title">폴더 이름</strong>
+            <span class="muted mono t-label" id="active-folder-date"></span>
+          </div>
+          <button type="button" class="chip-btn" id="btn-folder-go-event" hidden>약속 보기</button>
+        </div>
+
+        <!-- 2-Column Event Folder Cards -->
+        <div id="photo-folders-grid" class="folder-grid"></div>
+
+        <!-- 2-Column Photos Grid -->
+        <div id="photo-grid" class="photo-grid" hidden></div>
+      </section>
+
+      <!-- ================= VIEW 4: MEMBERS & INVITES ================= -->
+      <section id="view-members" class="section-view" hidden aria-label="초대 및 멤버 관리">
+        <div class="view-head">
+          <h1 class="view-title">멤버 · 초대</h1>
+          <div class="capacity-meter">
+            <strong class="mono" id="members-capacity-text">0 / 10명</strong>
+          </div>
+        </div>
+
+        <div class="admin-grid">
+          <!-- Left: Members & Pending Approval Queue -->
+          <div class="admin-col">
+            <!-- Host Guest-View Preview Switcher -->
+            <div class="panel-card" id="host-preview-panel" hidden>
+              <div class="block-head">
+                <h2 class="panel-card__title">게스트 화면 보기</h2>
+              </div>
+              <div class="preview-btns">
+                <button type="button" class="btn btn--secondary btn--sm" id="btn-preview-member">친구 화면 보기</button>
+                <button type="button" class="btn btn--secondary btn--sm" id="btn-preview-guest">로그인 화면 보기</button>
+              </div>
+            </div>
+
+            <div class="panel-card" id="pending-panel" hidden>
+              <div class="block-head">
+                <h2 class="panel-card__title">승인 대기</h2>
+                <span class="pending-badge mono" id="pending-count-label">0</span>
+              </div>
+              <ul id="pending-members-list" class="member-rows"></ul>
+            </div>
+
+            <div class="panel-card">
+              <div class="block-head">
+                <h2 class="panel-card__title">멤버</h2>
+                <span class="muted mono t-label" id="active-members-count">0명</span>
+              </div>
+              <ul id="active-members-list" class="member-rows"></ul>
+            </div>
+
+            <!-- Group Settings (Host Only) -->
+            <div class="panel-card" id="host-settings-panel" hidden>
+              <h2 class="panel-card__title">모임 설정</h2>
+              <form id="settings-form" class="stack-form" novalidate>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="set-group-name">모임 이름</label>
+                    <input id="set-group-name" type="text" maxlength="32" required>
+                  </div>
+                  <div class="field">
+                    <label for="set-max-members">최대 인원</label>
+                    <input id="set-max-members" type="number" min="2" max="10" inputmode="numeric" required>
+                  </div>
+                </div>
+
+                <label class="toggle-row">
+                  <input type="checkbox" id="set-require-approval">
+                  <span><strong>가입 시 방장 승인</strong></span>
+                </label>
+
+                <label class="toggle-row">
+                  <input type="checkbox" id="set-secret-enabled">
+                  <span><strong>비밀 질문 사용</strong></span>
+                </label>
+
+                <div id="secret-fields" class="secret-fields" hidden>
+                  <div class="field">
+                    <label for="set-secret-question">질문</label>
+                    <input id="set-secret-question" type="text" maxlength="100">
+                  </div>
+                  <div class="field">
+                    <label for="set-secret-answer">정답</label>
+                    <input id="set-secret-answer" type="text" placeholder="변경할 때만 입력">
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn--primary">저장</button>
+                  <p class="form__status" id="settings-status" role="status" aria-live="polite"></p>
+                </div>
+              </form>
+            </div>
+
+            <!-- Real Store Search API (Host Only, Free Kakao Map) -->
+            <div class="panel-card" id="host-naver-panel" hidden>
+              <div class="block-head">
+                <h2 class="panel-card__title">카카오맵 가게 검색 연동</h2>
+                <span class="badge badge--cat" id="naver-api-badge">미연동</span>
+              </div>
+              <p class="muted t-small" style="margin:0">
+                무료 <a href="https://developers.kakao.com/console/app" target="_blank" rel="noopener noreferrer" style="color:var(--orange);font-weight:700;text-decoration:underline">카카오 개발자센터 ↗</a> 키(카드 등록 불필요)로 실제 가게 검색과 <strong>카카오맵</strong> 상세 페이지가 바로 연결됩니다.
+              </p>
+              <form id="naver-api-form" class="stack-form" novalidate>
+                <div class="field">
+                  <label for="kakao-rest-key">카카오 REST API 키</label>
+                  <input id="kakao-rest-key" type="password" class="mono" placeholder="REST API 키 붙여넣기" autocomplete="off">
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn--kakao">저장 및 연결 확인</button>
+                  <p class="form__status" id="naver-api-status" role="status" aria-live="polite"></p>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Right: Invite Code Generator & List (Host Only) -->
+          <div class="admin-col" id="host-invites-col" hidden>
+            <div class="panel-card panel-card--dark">
+              <h2 class="panel-card__title">초대 코드 발급</h2>
+              <form id="invite-form" class="stack-form" novalidate>
+                <div class="field">
+                  <label for="inv-label">메모</label>
+                  <input id="inv-label" type="text" placeholder="예: 단톡방 공유용" maxlength="40" required>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="inv-max-uses">횟수</label>
+                    <select id="inv-max-uses">
+                      <option value="1" selected>1회용</option>
+                      <option value="3">3명</option>
+                      <option value="5">5명</option>
+                      <option value="9">9명</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="inv-expires">기간</label>
+                    <select id="inv-expires">
+                      <option value="1">24시간</option>
+                      <option value="7" selected>7일</option>
+                      <option value="30">30일</option>
+                      <option value="0">무제한</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="inv-custom-code">코드 직접 입력 (선택)</label>
+                  <input id="inv-custom-code" type="text" class="mono" placeholder="비워두면 자동 생성" maxlength="24">
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn--light">발급하기</button>
+                  <p class="form__status" id="invite-status" role="status" aria-live="polite"></p>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel-card">
+              <div class="block-head">
+                <h2 class="panel-card__title">초대 코드</h2>
+                <span class="muted mono t-label" id="invites-count-label">0개</span>
+              </div>
+              <ul id="invites-list" class="invite-rows"></ul>
+            </div>
+          </div>
+
+          <!-- Non-host info card -->
+          <div class="admin-col" id="member-only-info" hidden>
+            <div class="panel-card">
+              <h2 class="panel-card__title">초대</h2>
+              <p class="muted">방장에게 초대 코드를 요청하세요.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================= EVENT DRAWER (CREATE / EDIT) -->
+  <div id="event-drawer-backdrop" class="drawer-backdrop" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer__head">
+        <h2 id="drawer-title" class="drawer__title">새 약속 잡기</h2>
+        <button type="button" class="icon-btn" id="btn-close-drawer" aria-label="닫기">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5"/></svg>
+        </button>
+      </div>
+
+      <form id="event-form" class="drawer__form" novalidate>
+        <input type="hidden" id="ev-id" value="">
+
+        <div class="field">
+          <label for="ev-title">약속 이름</label>
+          <input id="ev-title" name="title" type="text" placeholder="예: 성수동 저녁 모임" maxlength="80" required>
+          <p class="field__error" id="err-ev-title" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="ev-date">날짜</label>
+          <input id="ev-date" name="event_date" type="text" readonly class="date-dial-input mono" data-date-dial data-dial-label="약속 날짜" placeholder="날짜 선택" required>
+          <p class="field__error" id="err-ev-event_date" hidden></p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="ev-start">시작 시간 (선택)</label>
+            <input id="ev-start" name="start_time" type="text" readonly class="time-dial-input mono" data-time-dial data-dial-label="시작 시간" placeholder="시간 선택">
+            <p class="field__error" id="err-ev-start_time" hidden></p>
+          </div>
+          <div class="field">
+            <label for="ev-end">종료 시간 (선택)</label>
+            <input id="ev-end" name="end_time" type="text" readonly class="time-dial-input mono" data-time-dial data-dial-label="종료 시간" placeholder="시간 선택">
+            <p class="field__error" id="err-ev-end_time" hidden></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="ev-location">장소</label>
+          <div class="location-input-row location-input-row--dual">
+            <input id="ev-location" name="location" type="text" placeholder="가게 이름 검색 (예: 성수 꿉당)" maxlength="120" autocomplete="off">
+            <button type="button" class="btn btn--kakao btn--sm" id="btn-ev-kakao-map" title="카카오맵에서 검색">카카오</button>
+            <button type="button" class="btn btn--naver btn--sm" id="btn-ev-naver-map" title="네이버 지도에서 검색">네이버</button>
+          </div>
+          <input type="hidden" id="ev-location-address">
+          <input type="hidden" id="ev-location-url">
+          <div id="ev-mapped-place" class="mapped-place-chip" hidden>
+            <div class="mapped-place-chip__info">
+              <strong id="ev-mapped-title"></strong>
+              <span id="ev-mapped-addr"></span>
+            </div>
+            <div class="mapped-place-chip__actions">
+              <a id="ev-mapped-link" href="#" target="_blank" rel="noopener noreferrer" class="kakao-map-link">카카오맵 ↗</a>
+              <a id="ev-mapped-naver-link" href="#" target="_blank" rel="noopener noreferrer" class="naver-map-link">네이버지도 ↗</a>
+              <button type="button" class="icon-btn" id="btn-clear-mapped-place" aria-label="매핑 해제">×</button>
+            </div>
+          </div>
+          <div id="ev-location-suggest" class="place-suggest" hidden></div>
+        </div>
+
+        <div class="field">
+          <label for="ev-notes">메모</label>
+          <textarea id="ev-notes" name="notes" rows="3" placeholder="회비, 준비물, 2차 계획 등 공유할 내용을 적어주세요." maxlength="500"></textarea>
+        </div>
+
+        <p class="form__status" id="event-form-status" role="status" aria-live="polite"></p>
+
+        <div class="drawer__foot">
+          <button type="button" class="btn btn--secondary" id="btn-cancel-drawer">취소</button>
+          <button type="submit" class="btn btn--primary" id="btn-save-event">약속 저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= PHOTO UPLOAD SHEET -->
+  <div id="photo-drawer-backdrop" class="drawer-backdrop" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="photo-drawer-title">
+      <div class="drawer__head">
+        <h2 id="photo-drawer-title" class="drawer__title">사진 올리기</h2>
+        <button type="button" class="icon-btn" id="btn-close-photo-drawer" aria-label="닫기">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5"/></svg>
+        </button>
+      </div>
+
+      <form id="photo-upload-form" class="drawer__form" novalidate>
+        <div class="field">
+          <label for="photo-files-input">사진 선택</label>
+          <label class="upload-zone" for="photo-files-input">
+            <input id="photo-files-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="sr-only">
+            <span class="upload-zone__title" id="upload-zone-title">사진 선택 (여러 장 가능)</span>
+            <span class="upload-zone__sub muted">JPG · PNG · WEBP · GIF · 장당 25MB</span>
+          </label>
+          <div id="upload-previews" class="upload-previews" hidden></div>
+        </div>
+
+        <div class="field">
+          <label for="photo-event-id">약속 폴더</label>
+          <select id="photo-event-id">
+            <option value="">기타 (미분류)</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="photo-caption">메모 (선택)</label>
+            <input id="photo-caption" type="text" placeholder="예: 교토 신사" maxlength="120">
+          </div>
+          <div class="field">
+            <label for="photo-date">날짜 (선택)</label>
+            <input id="photo-date" type="text" readonly class="date-dial-input mono" data-date-dial data-dial-optional="true" data-dial-label="사진 날짜" placeholder="날짜 선택">
+          </div>
+        </div>
+
+        <p class="form__status" id="photo-upload-status" role="status" aria-live="polite"></p>
+
+        <div class="drawer__foot">
+          <button type="button" class="btn btn--secondary" id="btn-cancel-photo-drawer">취소</button>
+          <button type="submit" class="btn btn--primary" id="btn-submit-photos">올리기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= PHOTO LIGHTBOX VIEWER -->
+  <div id="photo-lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="사진 보기">
+    <div class="lightbox__topbar">
+      <div class="lightbox__meta">
+        <span class="person-dot" id="lb-uploader-dot"></span>
+        <strong id="lb-uploader-name"></strong>
+        <span class="lightbox__date mono" id="lb-date"></span>
+      </div>
+      <button type="button" class="lightbox__close" id="btn-close-lightbox" aria-label="닫기">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5"/></svg>
+      </button>
+    </div>
+
+    <div class="lightbox__stage">
+      <img id="lb-img" src="" alt="" class="lightbox__img">
+    </div>
+
+    <div class="lightbox__foot">
+      <p class="lightbox__caption" id="lb-caption" hidden></p>
+      <div class="lightbox__folder-row" id="lb-folder-wrap" hidden>
+        <label for="lb-folder-select" class="sr-only">약속 폴더 이동</label>
+        <select id="lb-folder-select" class="lb-folder-select"></select>
+      </div>
+      <div class="lightbox__actions">
+        <a id="lb-download" href="#" download class="btn btn--light btn--sm">원본 다운로드</a>
+        <button type="button" class="btn btn--danger btn--sm" id="lb-delete" hidden>삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= EXPENSE DRAWER -->
+  <div id="expense-drawer-backdrop" class="drawer-backdrop" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="expense-drawer-title">
+      <div class="drawer__head">
+        <h2 id="expense-drawer-title" class="drawer__title">지출 항목 추가</h2>
+        <button type="button" class="icon-btn" id="btn-close-expense-drawer" aria-label="닫기">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5"/></svg>
+        </button>
+      </div>
+
+      <form id="expense-form" class="drawer__form" novalidate>
+        <div class="field">
+          <label for="exp-event-id">연결 약속</label>
+          <select id="exp-event-id" required></select>
+        </div>
+
+        <div class="field">
+          <label for="exp-title">항목 이름</label>
+          <input id="exp-title" type="text" placeholder="예: 1차 고기, 술, 2차 카페, 택시비" maxlength="60" required>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="exp-amount">금액 (원)</label>
+            <input id="exp-amount" type="text" inputmode="numeric" class="mono" placeholder="예: 40000" required>
+          </div>
+          <div class="field">
+            <label for="exp-paid-by">결제한 사람</label>
+            <select id="exp-paid-by" required></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="block-head">
+            <label>나눌 사람 (안 먹은 사람만 탭해서 제외)</label>
+            <div class="avail-quick">
+              <button type="button" class="chip-btn" id="btn-exp-split-going">참석자만</button>
+              <button type="button" class="chip-btn" id="btn-exp-split-all">전체</button>
+              <button type="button" class="chip-btn" id="btn-exp-split-none">해제</button>
+            </div>
+          </div>
+          <div id="exp-split-list" class="exp-split-grid"></div>
+          <p class="muted mono t-label" id="exp-per-person-hint"></p>
+        </div>
+
+        <p class="form__status" id="expense-form-status" role="status" aria-live="polite"></p>
+
+        <div class="drawer__foot">
+          <button type="button" class="btn btn--secondary" id="btn-cancel-expense-drawer">취소</button>
+          <button type="submit" class="btn btn--primary" id="btn-save-expense">항목 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= DATE DIAL PICKER SHEET -->
+  <div id="date-dial-backdrop" class="drawer-backdrop drawer-backdrop--top" hidden>
+    <div class="drawer dial-sheet" role="dialog" aria-modal="true" aria-labelledby="dial-sheet-title">
+      <div class="drawer__head">
+        <h2 id="dial-sheet-title" class="drawer__title">날짜 선택</h2>
+        <div class="dial-head-actions">
+          <button type="button" class="chip-btn" id="btn-dial-today">오늘</button>
+          <button type="button" class="chip-btn" id="btn-dial-clear" hidden>비우기</button>
+          <button type="button" class="icon-btn" id="btn-close-dial" aria-label="닫기">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="dial-body">
+        <div class="dial-stage">
+          <div class="dial-highlight" aria-hidden="true"></div>
+          <div class="dial-col" id="dial-year" role="listbox" aria-label="연도"></div>
+          <div class="dial-col" id="dial-month" role="listbox" aria-label="월"></div>
+          <div class="dial-col" id="dial-day" role="listbox" aria-label="일"></div>
+        </div>
+        <p class="dial-preview mono" id="dial-preview">2026년 12월 15일 화요일</p>
+        <button type="button" class="btn btn--primary btn--full" id="btn-dial-confirm">선택 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= 24H TIME DIAL PICKER SHEET -->
+  <div id="time-dial-backdrop" class="drawer-backdrop drawer-backdrop--top" hidden>
+    <div class="drawer dial-sheet" role="dialog" aria-modal="true" aria-labelledby="time-dial-title">
+      <div class="drawer__head">
+        <h2 id="time-dial-title" class="drawer__title">시간 선택</h2>
+        <div class="dial-head-actions">
+          <button type="button" class="chip-btn" id="btn-time-dial-clear">비우기</button>
+          <button type="button" class="icon-btn" id="btn-close-time-dial" aria-label="닫기">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="dial-body">
+        <div class="dial-stage dial-stage--2">
+          <div class="dial-highlight" aria-hidden="true"></div>
+          <div class="dial-col" id="dial-hour" role="listbox" aria-label="시 (00~23시)"></div>
+          <div class="dial-col" id="dial-minute" role="listbox" aria-label="분"></div>
+        </div>
+        <p class="dial-preview mono" id="time-dial-preview">19:00 (오후 7시)</p>
+        <button type="button" class="btn btn--primary btn--full" id="btn-time-dial-confirm">선택 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# Personal & Runtime Data (NEVER commit)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Personal Login Hero Photos (keep placeholder SVG only)
+public/images/group-hero.jpg
+public/images/*.jpg
+public/images/*.jpeg
+public/images/*.png
+public/images/*.webp
+
+# Secrets & Environment
+.env
+.env.*
+place_api.json
+naver_api.json
+
+# Python & Logs
+__pycache__/
+*.py[cod]
+*.log
+cf.log
+travelpot.log
+
+# OS / Editor / Agent Skills
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.agent/
+.agents/
+agent/
+skills/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+*tasteskill*
+*taste-skill*
